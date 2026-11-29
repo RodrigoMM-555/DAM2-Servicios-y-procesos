@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mirilla · cámaras en directo</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="barra">
+    <div class="marca">
+      <svg viewBox="0 0 32 32" class="logo" aria-hidden="true">
+        <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <circle cx="16" cy="16" r="6.5" fill="currentColor"/>
+        <circle cx="13.6" cy="13.6" r="2" fill="#0b0c10"/>
+      </svg>
+      <div>
+        <h1>Mirilla</h1>
+        <p>Central de cámaras en directo · TCP · WebSocket · MJPEG</p>
+      </div>
+    </div>
+    <div class="pastillas">
+      <span class="pastilla" id="p-conexion"><i class="punto"></i><span>Conectando…</span></span>
+      <span class="pastilla"><b id="p-camaras">0</b> cámaras</span>
+      <span class="pastilla"><b id="p-visores">0</b> visores</span>
+      <span class="pastilla"><b id="p-trafico">0</b> Mbps</span>
+    </div>
+  </header>
+
+  <div class="herramientas">
+    <div class="segmentado" id="disposicion" title="Disposición del mosaico">
+      <button data-valor="auto" class="activo">Auto</button>
+      <button data-valor="1">1</button>
+      <button data-valor="2">2×2</button>
+      <button data-valor="3">3×3</button>
+    </div>
+    <span class="hora" id="hora">--:--:--</span>
+    <button class="rec" id="b-emitir"><i></i>Emitir mi cámara</button>
+  </div>
+
+  <main class="principal">
+    <section class="mosaico" id="mosaico" data-columnas="auto">
+      <div class="vacio" id="vacio">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="12" width="30" height="24" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M34 21l10-6v18l-10-6z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>
+        <h2>No hay ninguna cámara emitiendo</h2>
+        <p>Conecta una desde cualquier equipo de la red:</p>
+        <div class="comandos" id="comandos-vacio"></div>
+        <p class="tenue">o pulsa <b>Emitir mi cámara</b> para usar la webcam de este navegador.</p>
+      </div>
+    </section>
+
+    <aside class="lateral">
+      <section class="caja">
+        <h2>Conexiones</h2>
+        <ul class="lista" id="conexiones"><li class="tenue">Nadie conectado</li></ul>
+      </section>
+      <section class="caja">
+        <h2>Registro</h2>
+        <ol class="registro" id="registro"></ol>
+      </section>
+      <section class="caja">
+        <h2>Conectar un emisor</h2>
+        <div class="comandos" id="comandos"></div>
+        <p class="tenue pequeno">Ver el mosaico desde terminal: <code>python3 receptor.py <span class="ip">IP</span></code></p>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Emitir desde el navegador -->
+  <dialog id="emision">
+    <form method="dialog" class="emision">
+      <header>
+        <h2>Emitir desde este navegador</h2>
+        <button value="cerrar" class="cerrar" aria-label="Cerrar">×</button>
+      </header>
+      <div class="previa">
+        <video id="previa" autoplay muted playsinline></video>
+        <span class="etiqueta" id="emision-estado">Sin emitir</span>
+      </div>
+      <p class="alerta" id="emision-alerta" hidden></p>
+      <div class="campos">
+        <label>Nombre <input id="e-nombre" maxlength="30" value="Navegador"></label>
+        <label>Resolución
+          <select id="e-res">
+            <option value="320">320 × 240</option>
+            <option value="640" selected>640 × 480</option>
+            <option value="1280">1280 × 720</option>
+          </select>
+        </label>
+        <label>FPS <output id="o-fps">15</output><input type="range" id="e-fps" min="2" max="30" value="15"></label>
+        <label>Calidad <output id="o-cal">70%</output><input type="range" id="e-cal" min="20" max="95" value="70"></label>
+      </div>
+      <div class="medidas" id="emision-medidas">
+        <span>enviados <b id="m-fps">–</b> fps</span>
+        <span><b id="m-kb">–</b> KB/frame</span>
+        <span>búfer <b id="m-bufer">–</b> KB</span>
+        <span>saltados <b id="m-saltados">0</b></span>
+      </div>
+      <div class="acciones">
+        <button type="button" id="b-empezar" class="rec"><i></i>Empezar a emitir</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="plantilla-celda">
+    <article class="celda">
+      <canvas></canvas>
+      <div class="capa sup">
+        <span class="nombre"><b class="id"></b> <span class="txt"></span> <em class="origen"></em></span>
+        <span class="vivo"><i></i>EN VIVO</span>
+      </div>
+      <div class="capa inf">
+        <span class="sello"></span>
+        <span class="datos"></span>
+      </div>
+      <div class="sin-senal"><b>SIN SEÑAL</b><span>esperando imagen…</span></div>
+      <div class="botones">
+        <button data-accion="foco" title="Ampliar (Esc para volver)">⤢</button>
+        <button data-accion="foto" title="Guardar fotograma">◉</button>
+        <a data-accion="mjpeg" target="_blank" title="Abrir como MJPEG (VLC, otra pestaña…)">MJPEG</a>
+      </div>
+    </article>
+  </template>
+
+  <div class="aviso" id="aviso" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

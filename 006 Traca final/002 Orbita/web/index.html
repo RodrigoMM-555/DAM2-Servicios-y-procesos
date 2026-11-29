@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Órbita · OpenMP en directo</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="barra">
+    <div class="marca">
+      <svg viewBox="0 0 32 32" class="logo" aria-hidden="true">
+        <circle cx="16" cy="16" r="6" fill="currentColor"/>
+        <ellipse cx="16" cy="16" rx="14" ry="5" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-18 16 16)"/>
+      </svg>
+      <div>
+        <h1>Órbita</h1>
+        <p>Simulación de partículas · C++ + OpenMP</p>
+      </div>
+    </div>
+    <div class="pastillas">
+      <span class="pastilla" id="p-estado"><i class="punto"></i><span>Conectando…</span></span>
+      <span class="pastilla" title="Proceso padre (servidor.py)">padre <b id="p-ppid">–</b></span>
+      <span class="pastilla" title="Proceso hijo (motor C++)">hijo <b id="p-pid">–</b></span>
+      <span class="pastilla"><b id="p-fps">–</b> fps</span>
+    </div>
+  </header>
+
+  <main class="rejilla">
+    <!-- Visor -->
+    <section class="visor tarjeta">
+      <div class="lienzo" id="lienzo">
+        <img id="stream" src="/stream" alt="Simulación en directo" draggable="false">
+        <div class="hud">
+          <div><span>partículas</span><b id="h-part">–</b></div>
+          <div><span>hilos</span><b id="h-hilos">–</b></div>
+          <div><span>reparto</span><b id="h-reparto">–</b></div>
+          <div><span>frame</span><b id="h-frame">–</b></div>
+        </div>
+        <div class="pista">arrastra ↕ inclinación · rueda zoom · espacio pausa</div>
+        <div class="velo" id="velo" hidden>
+          <div><b>Motor congelado</b><span>SIGSTOP mientras corre el benchmark</span></div>
+        </div>
+      </div>
+
+      <div class="anatomia">
+        <div class="cabecera-fila">
+          <h2>Anatomía de un frame</h2>
+          <span class="dato" id="a-total">– ms</span>
+        </div>
+        <div class="barra-frame" id="barra-frame">
+          <div class="seg par" data-k="fisica"></div>
+          <div class="seg sec" data-k="clasificar"></div>
+          <div class="seg par" data-k="render"></div>
+          <div class="seg sec" data-k="jpeg"></div>
+        </div>
+        <div class="leyenda">
+          <span><i class="par"></i>Física <b id="a-fisica">–</b></span>
+          <span><i class="sec"></i>Clasificar <b id="a-clasificar">–</b></span>
+          <span><i class="par"></i>Pintar <b id="a-render">–</b></span>
+          <span><i class="sec"></i>JPEG <b id="a-jpeg">–</b></span>
+          <span class="amdahl" title="Ley de Amdahl: aunque la parte paralela tardase 0 ms, el frame no bajaría de lo que tarda la parte secuencial. El techo es cuánto más rápido podría ir, como mucho, añadiendo hilos.">
+            secuencial <b id="a-p">–</b> · techo Amdahl <b id="a-techo">–</b>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controles -->
+    <aside class="controles tarjeta">
+      <h2>Simulación</h2>
+      <div class="grupo">
+        <label>Escena</label>
+        <div class="segmentado" data-comando="escena">
+          <button data-valor="saturno">Saturno</button>
+          <button data-valor="galaxia">Galaxia</button>
+        </div>
+      </div>
+      <div class="grupo">
+        <label>Partículas <output id="o-particulas">–</output></label>
+        <input type="range" id="r-particulas" min="0" max="9" step="1">
+      </div>
+
+      <h2>Paralelismo</h2>
+      <div class="grupo">
+        <label>Hilos OpenMP <output id="o-hilos">–</output></label>
+        <input type="range" id="r-hilos" min="1" max="8" step="1" data-comando="hilos">
+      </div>
+      <div class="grupo">
+        <label>Reparto <span class="ayuda" title="static: bloques fijos iguales. dynamic: cada hilo pide trabajo al acabar. guided: bloques que van menguando.">?</span></label>
+        <div class="segmentado" data-comando="reparto">
+          <button data-valor="static">static</button>
+          <button data-valor="dynamic">dynamic</button>
+          <button data-valor="guided">guided</button>
+        </div>
+      </div>
+
+      <h2>Vista</h2>
+      <div class="grupo">
+        <label>Velocidad <output id="o-dt">–</output></label>
+        <input type="range" id="r-dt" min="0.01" max="1" step="0.01" data-comando="dt">
+      </div>
+      <div class="grupo">
+        <label>Inclinación <output id="o-inclinacion">–</output></label>
+        <input type="range" id="r-inclinacion" min="0.05" max="1" step="0.01" data-comando="inclinacion">
+      </div>
+      <div class="grupo">
+        <label>Zoom <output id="o-zoom">–</output></label>
+        <input type="range" id="r-zoom" min="0.3" max="4" step="0.05" data-comando="zoom">
+      </div>
+      <div class="grupo">
+        <label>Brillo <output id="o-brillo">–</output></label>
+        <input type="range" id="r-brillo" min="0.2" max="5" step="0.05" data-comando="brillo">
+      </div>
+
+      <h2>Transmisión</h2>
+      <div class="grupo">
+        <label>Calidad JPEG <output id="o-calidad">–</output></label>
+        <input type="range" id="r-calidad" min="10" max="100" step="5" data-comando="calidad">
+      </div>
+      <div class="grupo">
+        <label>FPS máximos <output id="o-fps">–</output></label>
+        <input type="range" id="r-fps" min="0" max="120" step="5" data-comando="fps">
+      </div>
+
+      <div class="botones">
+        <button id="b-pausa" class="primario">Pausa</button>
+        <button id="b-reiniciar">Reiniciar</button>
+      </div>
+    </aside>
+
+    <!-- Hilos OpenMP -->
+    <section class="tarjeta panel">
+      <div class="cabecera-fila">
+        <h2>Trabajo por hilo <small>OpenMP</small></h2>
+        <div class="segmentado mini" id="s-fase">
+          <button data-valor="render" class="activo">Pintar</button>
+          <button data-valor="fisica">Física</button>
+        </div>
+      </div>
+      <div class="barras" id="barras-omp"></div>
+      <p class="nota" id="nota-omp">Cada barra es lo que tardó un hilo en su parte del bucle (<code>nowait</code>). Si unas son mucho más largas que otras, el reparto está desequilibrado.</p>
+    </section>
+
+    <!-- Hilos del SO -->
+    <section class="tarjeta panel">
+      <div class="cabecera-fila">
+        <h2>El proceso visto por el SO <small>/proc</small></h2>
+        <span class="dato" id="so-resumen">–</span>
+      </div>
+      <div class="barras" id="barras-so"></div>
+      <div class="leyenda">
+        <span><i style="background:var(--sec)"></i>principal (omp-0)</span>
+        <span><i style="background:var(--acento)"></i>OpenMP</span>
+        <span><i style="background:#a78bfa"></i>lector stdin</span>
+        <span><i style="background:#64748b"></i>OpenCV (TBB)</span>
+      </div>
+      <p class="nota">Uso de CPU de cada hilo del proceso hijo según el kernel (como <code>top -H</code>). 100% = un núcleo entero. Pasa el ratón por una barra para ver su nombre y TID.</p>
+    </section>
+
+    <!-- Benchmark -->
+    <section class="tarjeta panel ancho">
+      <div class="cabecera-fila">
+        <h2>Benchmark de escalado</h2>
+        <div class="acciones">
+          <label class="compacto">pasos
+            <input type="number" id="b-pasos" value="20" min="1" max="200">
+          </label>
+          <button id="b-bench" class="primario">Medir 1 → N hilos</button>
+        </div>
+      </div>
+      <div class="bench">
+        <svg id="grafica" viewBox="0 0 560 260" role="img" aria-label="Speedup frente a número de hilos"></svg>
+        <table id="tabla">
+          <thead><tr><th>Hilos</th><th>Física</th><th>Clasif.</th><th>Pintar</th><th>Total</th><th>Speedup</th><th>Eficiencia</th></tr></thead>
+          <tbody><tr><td colspan="7" class="vacio">Pulsa «Medir» para lanzar <code>orbita --bench</code> en otro proceso.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="aviso" id="aviso" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
