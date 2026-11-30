@@ -12,6 +12,7 @@ estamos escribiendo.
 Uso:
     python3 cliente.py                       (localhost:5000)
     python3 cliente.py 192.168.1.20 5000 --nombre Ana
+    http://localhost:8000 
 
 Comandos: /usuarios  /nick NUEVO  /borrar  /ping  /ayuda  /salir
 """

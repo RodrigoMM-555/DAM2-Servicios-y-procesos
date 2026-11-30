@@ -3,8 +3,8 @@ servidor.py · Órbita
 --------------------
 Lanza el motor C++/OpenMP como PROCESO HIJO y hace de puente con el navegador.
 
-    navegador ──HTTP──▶ servidor.py ──stdin (texto)──▶ motor (orbita)
-    navegador ◀─MJPEG── servidor.py ◀─stdout (binario)── motor
+    navegador ──HTTP──> servidor.py ──stdin (texto)──> motor (orbita)
+    navegador <─MJPEG── servidor.py <─stdout (binario)── motor
 
 Procesos e hilos que intervienen:
   - Proceso padre (este): servidor HTTP con un hilo por petición.

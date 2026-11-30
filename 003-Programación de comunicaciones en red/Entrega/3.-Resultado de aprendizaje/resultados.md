@@ -1,5 +1,3 @@
-# Resultados de aprendizaje · Garabato
-
 **a) Se han identificado escenarios que precisan establecer comunicación en red entre varias aplicaciones.**
 
 Una pizarra compartida es un caso típico de comunicación en red, porque varias personas en equipos distintos tienen que ver el mismo dibujo y el mismo chat al instante.
