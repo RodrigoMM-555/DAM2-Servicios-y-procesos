@@ -14,7 +14,7 @@ cliente que mira se lleva el más reciente cuando puede: si uno va lento se
 salta frames, pero nunca acumula retraso ni frena a los demás.
 
 Uso:
-    python3 servidor.py
+python3 servidor.py
     python3 servidor.py --tcp 5001 --ws 8766 --http 8001 --host 0.0.0.0
 """
 

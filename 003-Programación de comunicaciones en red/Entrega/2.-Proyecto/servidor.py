@@ -1,6 +1,6 @@
 """
 Uso:
-    python3 servidor.py
+python3 servidor.py
     python3 servidor.py --tcp 5000 --ws 8765 --http 8000 --host 0.0.0.0
 """
 

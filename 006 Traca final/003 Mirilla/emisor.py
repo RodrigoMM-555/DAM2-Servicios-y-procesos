@@ -8,7 +8,8 @@ Uso:
     python3 emisor.py 192.168.1.20 --nombre Salón --fps 20 --calidad 70
     python3 emisor.py --prueba --nombre "Cámara falsa"   (sin webcam: imagen generada)
     python3 emisor.py --ventana                    (muestra lo que envía)
-
+ http://localhost:8001
+ 
 Si se corta la conexión, vuelve a intentarlo esperando cada vez más
 (1, 2, 4... hasta 10 segundos).
 """
